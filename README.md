@@ -45,5 +45,28 @@ SQL-миграций с сохранением существующих данн
 
 ## Запуск проекта
 
-Инструкция по развертыванию базы данных будет дополнена
-после реализации и проверки первого релиза.
+### Запуск R1 через psql
+
+Скрипт выполняет все файлы R1 по порядку и останавливается на первой ошибке.
+
+```bash
+createdb oldvk_bd
+psql -v ON_ERROR_STOP=1 -d oldvk_bd -f R1/00_run_all.sql
+```
+
+Повторный запуск проходит без ошибок и не создает дубликатов.
+
+### Запуск R1 в pgAdmin
+
+Команда `\ir` в Query Tool не работает, поэтому файлы выполняются вручную в таком порядке
+
+1. `R1/01_users_profiles.sql`
+2. `R1/02_friendships.sql`
+3. `R1/users_profiles_operations.sql`
+4. `R1/friendships_operations.sql`
+5. `R1/03_seed.sql`
+6. `R1/04_search_users.sql`
+7. `R1/05_friendships_tests.sql`
+
+Сценарий конкурентного доступа для двух вкладок pgAdmin - `R1/06_friendships_concurrency_pgadmin.sql`.
+Протокол проверок по дружбе - [R1/r1_friendships_report.md](R1/r1_friendships_report.md).
