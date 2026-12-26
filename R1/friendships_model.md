@@ -58,7 +58,32 @@
 - Пользователь может отправить и получить любое число заявок, но с одним человеком одновременно ожидает решения не больше одной.
 - Пользователь может состоять в любом числе дружеских связей, связь объединяет ровно двух разных пользователей.
 
-[тут будет ссылка на ER-диаграмму с таблицами users, friends_requests, friendships]
+```mermaid
+erDiagram
+    AUTH_USERS ||--o{ SOCIAL_FRIEND_REQUESTS : "отправитель"
+    AUTH_USERS ||--o{ SOCIAL_FRIEND_REQUESTS : "получатель"
+    AUTH_USERS ||--o{ SOCIAL_FRIENDSHIPS : "user_low_id"
+    AUTH_USERS ||--o{ SOCIAL_FRIENDSHIPS : "user_high_id"
+
+    AUTH_USERS {
+        bigint id PK
+    }
+    SOCIAL_FRIEND_REQUESTS {
+        bigint id PK
+        bigint sender_id FK
+        bigint receiver_id FK
+        varchar status
+        timestamptz created_at
+        timestamptz responded_at
+    }
+    SOCIAL_FRIENDSHIPS {
+        bigint user_low_id PK, FK
+        bigint user_high_id PK, FK
+        timestamptz created_at
+    }
+```
+
+Общая диаграмма релиза хранится в файле [er_diagram_r1.drawio](er_diagram_r1.drawio).
 
 ## 5. Обоснование решений
 
