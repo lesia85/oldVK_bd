@@ -1,8 +1,8 @@
 -- OldVK: R2 — автоматические тесты ленты друзей (FR-15).
 -- Запускать после:
 -- 1. 01_posts.sql
--- 2. post_operations.sql
--- 3. feed_operations.sql
+-- 2. posts_operations.sql
+-- 3. 03_feed.sql
 -- Требуются таблицы R1: auth.users, social.friendships.
 -- Требуется функция auth.register_user.
 -- Все тестовые изменения отменяются через ROLLBACK.
@@ -107,9 +107,10 @@ BEGIN
     SET created_at = created_at - INTERVAL '1 day'
     WHERE id = v_post4;
 
-    SELECT array_agg(id ORDER BY created_at DESC, id DESC)
+    SELECT array_agg(f.id ORDER BY f.ordinality)
     INTO v_feed
-    FROM content.get_friends_feed(v_user);
+    FROM content.get_friends_feed(v_user)
+        WITH ORDINALITY AS f;
 
     IF array_position(v_feed, v_post1) IS NULL
        OR array_position(v_feed, v_post4) IS NULL
@@ -125,12 +126,15 @@ BEGIN
     SET created_at = TIMESTAMPTZ '2026-01-01 12:00:00+00'
     WHERE id IN (v_post1, v_post2);
 
-    SELECT array_agg(id ORDER BY ordinality)
+    SELECT array_agg(f.id ORDER BY f.ordinality)
     INTO v_feed
-    FROM content.get_friends_feed(v_user) WITH ORDINALITY AS f;
+    FROM content.get_friends_feed(v_user)
+        WITH ORDINALITY AS f;
 
-    IF array_position(v_feed, GREATEST(v_post1, v_post2))
-       >= array_position(v_feed, LEAST(v_post1, v_post2)) THEN
+    IF array_position(v_feed, v_post1) IS NULL
+       OR array_position(v_feed, v_post2) IS NULL
+       OR array_position(v_feed, GREATEST(v_post1, v_post2))
+          >= array_position(v_feed, LEAST(v_post1, v_post2)) THEN
         RAISE EXCEPTION 'P05: неверная сортировка при одинаковом времени';
     END IF;
 
