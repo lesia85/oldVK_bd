@@ -507,18 +507,18 @@ BEGIN
         (11, 'прямая вставка пустого текста или с read_at раньше created_at отклоняется (23514)', 'OK');
     RAISE NOTICE 'OK - проверка 11, прямая вставка пустого текста или с read_at раньше created_at отклоняется (23514)';
 
-    -- проверка 12, ON DELETE RESTRICT, удаление диалога с сообщениями и пользователя, отправившего сообщения, запрещено (23001)
+    -- проверка 12, ON DELETE RESTRICT, удаление диалога с сообщениями и пользователя, отправившего сообщения, запрещено (23503)
     v_state := NULL;
     v_constraint := NULL;
     BEGIN
         DELETE FROM messaging.dialogs WHERE id = v_dialog_ab;
     EXCEPTION
-        WHEN restrict_violation THEN
+        WHEN foreign_key_violation THEN
             GET STACKED DIAGNOSTICS
                 v_state = RETURNED_SQLSTATE,
                 v_constraint = CONSTRAINT_NAME;
     END;
-    IF v_state IS DISTINCT FROM '23001' OR v_constraint IS DISTINCT FROM 'fk_messages_dialog' THEN
+    IF v_state IS DISTINCT FROM '23503' OR v_constraint IS DISTINCT FROM 'fk_messages_dialog' THEN
         RAISE EXCEPTION 'ON DELETE RESTRICT нарушено - удаление диалога с сообщениями не запрещено ключом fk_messages_dialog - % %', v_state, v_constraint;
     END IF;
 
@@ -531,13 +531,13 @@ BEGIN
     BEGIN
         DELETE FROM auth.users WHERE id = v_b;
     EXCEPTION
-        WHEN restrict_violation THEN
+        WHEN foreign_key_violation THEN
             GET STACKED DIAGNOSTICS
                 v_state = RETURNED_SQLSTATE,
                 v_constraint = CONSTRAINT_NAME;
     END;
-    IF v_state IS DISTINCT FROM '23001'
-       OR v_constraint NOT IN ('fk_messages_sender', 'fk_dialogs_user_low', 'fk_dialogs_user_high') THEN
+    IF v_state IS DISTINCT FROM '23503'
+        OR v_constraint NOT IN ('fk_messages_sender', 'fk_dialogs_user_low', 'fk_dialogs_user_high') THEN
         RAISE EXCEPTION 'ON DELETE RESTRICT нарушено - удаление пользователя с сообщениями не запрещено - % %', v_state, v_constraint;
     END IF;
 
@@ -548,8 +548,8 @@ BEGIN
     END IF;
 
     INSERT INTO tmp_messages_results VALUES
-        (12, 'ON DELETE RESTRICT удаление диалога с сообщениями и пользователя с сообщениями запрещено (23001)', 'OK');
-    RAISE NOTICE 'OK - проверка 12, ON DELETE RESTRICT удаление диалога с сообщениями и пользователя с сообщениями запрещено (23001)';
+        (12, 'ON DELETE RESTRICT удаление диалога с сообщениями и пользователя с сообщениями запрещено (23503)', 'OK');
+    RAISE NOTICE 'OK - проверка 12, ON DELETE RESTRICT удаление диалога с сообщениями и пользователя с сообщениями запрещено (23503)';
 END;
 $$;
 
