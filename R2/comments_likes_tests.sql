@@ -431,15 +431,14 @@ BEGIN
     END IF;
     RAISE NOTICE 'OK - R2-BR-06 удаление публикации каскадно удаляет ее комментарии и лайки, реакции другой публикации не затронуты';
 
-    -- проверка 11, ON DELETE RESTRICT, удаление пользователя с комментарием или лайком запрещено (23001)
-    -- для проверки нужны пользователи без своих публикаций, поэтому создаются две новые публикации от v_u2
-    -- v_u3 оставляет комментарий, v_u4 ставит лайк, своих публикаций у них нет
+    -- проверка 11, ON DELETE RESTRICT, удаление пользователя с комментарием или лайком запрещено (23503)
+    -- для проверки нужны пользователи без своих публикаций
     v_post1 := content.create_post(v_u2, 'Публикация для проверки комментария');
     v_post2 := content.create_post(v_u2, 'Публикация для проверки лайка');
     PERFORM content.add_comment(v_u3, v_post1, 'Комментарий для проверки удаления пользователя');
     PERFORM content.like_post(v_u4, v_post2);
 
-    -- профиль удаляется заранее, чтобы ошибка пришла именно от внешнего ключа комментария или лайка
+    -- профиль удаляется заранее, чтобы ошибка пришла именно от внешнего ключа
     DELETE FROM social.profiles WHERE user_id IN (v_u3, v_u4);
 
     v_state := NULL;
@@ -447,13 +446,14 @@ BEGIN
     BEGIN
         DELETE FROM auth.users WHERE id = v_u3;
     EXCEPTION
-        WHEN restrict_violation THEN
+        WHEN foreign_key_violation THEN
             GET STACKED DIAGNOSTICS
                 v_state = RETURNED_SQLSTATE,
                 v_constraint = CONSTRAINT_NAME;
     END;
-    IF v_state IS DISTINCT FROM '23001' OR v_constraint IS DISTINCT FROM 'fk_comments_author' THEN
-        RAISE EXCEPTION 'ON DELETE RESTRICT нарушено - удаление пользователя с комментарием не запрещено ключом fk_comments_author - % %', v_state, v_constraint;
+    IF v_state IS DISTINCT FROM '23503'
+       OR v_constraint IS DISTINCT FROM 'fk_comments_author' THEN
+        RAISE EXCEPTION 'ON DELETE RESTRICT нарушено - неверный результат для fk_comments_author - % %', v_state, v_constraint;
     END IF;
 
     v_state := NULL;
@@ -461,20 +461,21 @@ BEGIN
     BEGIN
         DELETE FROM auth.users WHERE id = v_u4;
     EXCEPTION
-        WHEN restrict_violation THEN
+        WHEN foreign_key_violation THEN
             GET STACKED DIAGNOSTICS
                 v_state = RETURNED_SQLSTATE,
                 v_constraint = CONSTRAINT_NAME;
     END;
-    IF v_state IS DISTINCT FROM '23001' OR v_constraint IS DISTINCT FROM 'fk_post_likes_user' THEN
-        RAISE EXCEPTION 'ON DELETE RESTRICT нарушено - удаление пользователя с лайком не запрещено ключом fk_post_likes_user - % %', v_state, v_constraint;
+    IF v_state IS DISTINCT FROM '23503'
+       OR v_constraint IS DISTINCT FROM 'fk_post_likes_user' THEN
+        RAISE EXCEPTION 'ON DELETE RESTRICT нарушено - неверный результат для fk_post_likes_user - % %', v_state, v_constraint;
     END IF;
 
     IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = v_u4)
        OR NOT EXISTS (SELECT 1 FROM auth.users WHERE id = v_u3) THEN
         RAISE EXCEPTION 'ON DELETE RESTRICT нарушено - пользователь с реакцией был удален';
     END IF;
-    RAISE NOTICE 'OK - ON DELETE RESTRICT удаление пользователя с комментарием или лайком запрещено (23001)';
+    RAISE NOTICE 'OK - ON DELETE RESTRICT удаление пользователя с комментарием или лайком запрещено (23503)';
 
     -- сохранение id для проверки отката через SAVEPOINT после этого блока
     UPDATE tmp_comments_likes_ids SET id = v_post2 WHERE name = 'post2';
